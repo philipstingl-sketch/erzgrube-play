@@ -207,6 +207,14 @@ canvas#cv{touch-action:none}
 .craftTrack{height:6px;border-radius:5px;background:#0d121a;overflow:hidden;margin:5px 0}.craftTrack i{display:block;height:100%;background:#ffb454}
 .craftJob{margin:6px 0}.craftRoot button{padding:6px 9px;margin:2px}.craftRoot button:disabled{opacity:.5}
 @media(max-width:680px){.craftRoot{padding:10px}.craftLayout{grid-template-columns:1fr}.craftCards{max-height:44dvh;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.craftLayout aside{max-height:26dvh}}
+</style><style>
+.gridColumns{display:grid;grid-template-columns: minmax(210px,1fr) minmax(190px,1fr) minmax(170px,.8fr);gap:14px}
+.craftGrid{display:grid;grid-template-columns:repeat(var(--size),minmax(52px,76px));gap:5px;margin:12px 0}
+.craftRoot .gridSlot{aspect-ratio:1;background:#273346;border:2px solid #66758a;font-size:23px;margin:0;padding:3px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.gridSlot small{font-size:9px}.gridBag,.gridRecipes{display:flex;flex-direction:column;gap:4px;max-height:36dvh;overflow:auto}
+.craftRoot .gridItem,.craftRoot .gridRecipe{text-align:left;margin:0;padding:7px}.gridItem.chosen{border-color:#ffb454;background:#493522}
+.gridRecipe.ready{color:#a7e8ad}.gridRecipe small{float:right}.gridColumns input{width:100%;padding:8px;background:#10141b;color:white;border:1px solid #596579;border-radius:6px}
+@media(max-width:760px){.gridColumns{grid-template-columns:1fr}.gridBag,.gridRecipes{max-height:23dvh}}
 </style></head><body>
 <canvas id="cv"></canvas><div id="cr"></div>
 <div class="hud" id="st"></div><canvas id="map" width="284" height="284" aria-label="Minikarte mit Spawn und Blickrichtung"></canvas><div id="fps">FPS: --</div><div id="mpBadge"><span id="mpBadgeText"></span><button onclick="toggleChat()" aria-label="Spielchat öffnen">💬</button><button onclick="copyRoomCode()">Code kopieren</button></div><div class="hud" id="pb"><i></i></div><div id="targetLabel"></div><div class="hud" id="msg"></div>
@@ -6393,7 +6401,7 @@ function computeHS(){const n2=N*N,top=WS.top,m=new Float32Array(n2),K=[1,2,3,4,3
  const h=blur(blur(Float32Array.from(top))),mm=blur(blur(m));HS=new Float32Array(n2);for(let c=0;c<n2;c++){const w=Math.max(0,1-mm[c]*3.5);HS[c]=top[c]+(h[c]-top[c])*w}hsFor=WS}
 function groundAt(x,z){const s=smoothSurf(x,z);return s>=0?s:groundAtRaw(x,z)}
 function groundAtRaw(x,z){const u=Math.max(0,Math.min(N-1,x-.5)),v=Math.max(0,Math.min(N-1,z-.5)),x0=Math.floor(u),z0=Math.floor(v),x1=Math.min(N-1,x0+1),z1=Math.min(N-1,z0+1),tx=u-x0,tz=v-z0,top=colTopW;return(top(x0,z0)*(1-tx)+top(x1,z0)*tx)*(1-tz)+(top(x0,z1)*(1-tx)+top(x1,z1)*tx)*tz}
-function movePlayer(nx,nz){if(narrowShaft(nx,nz))return;if(P.g&&Math.abs(P.y-groundAt(P.x,P.z))<.25){const rise=groundAt(nx,nz)-P.y;if(rise>0&&rise<=(smoothSurf(nx,nz)>=0?1.55:1.02)&&!hit(nx,P.y+rise,nz)){P.x=nx;P.z=nz;P.y+=rise;return}}if(!hit(nx,P.y,nz)){P.x=nx;P.z=nz}}
+function movePlayer(nx,nz){if((craftState.benches||[]).some(b=>Math.abs(P.y-b.y)<1.6&&Math.abs(nx-b.x)<.72&&Math.abs(nz-b.z)<.72))return;if(narrowShaft(nx,nz))return;if(P.g&&Math.abs(P.y-groundAt(P.x,P.z))<.25){const rise=groundAt(nx,nz)-P.y;if(rise>0&&rise<=(smoothSurf(nx,nz)>=0?1.55:1.02)&&!hit(nx,P.y+rise,nz)){P.x=nx;P.z=nz;P.y+=rise;return}}if(!hit(nx,P.y,nz)){P.x=nx;P.z=nz}}
 // ===== Abbau-Regeln: Oberfläche geschützt, nur unter der Erde und nur unterhalb der obersten 2 Schichten =====
 const MINE_PROTECT=2;
 function mineInfo(tg){const[x,y,z]=tg,t=get(x,y,z);if(t===7)return{ok:false,why:'Grundgestein – unzerstörbar'};if(t===11)return{ok:false,why:'Dickes Eis – unzerstörbar'};
@@ -7315,7 +7323,7 @@ const craftRecipes=[
  ['fiber','Holzfasern','🧵','Material','hand',0,1,3,{stick:1}],
  ['cord','Schnur','🧶','Material','hand',0,1.5,2,{fiber:3}],
  ['woodpin','Holzdübel','🔩','Material','hand',0,1,4,{boards:1}],
- ['benchKit','Werkzeugtasche','🧰','Werkstatt','hand',0,3,1,{boards:4,cord:2,woodpin:4}],
+ ['benchKit','Werkbank','🧰','Werkstatt','hand',0,3,1,{boards:2,cord:1,woodpin:1}],
  ['wrap','Verbandstoff','🩹','Material','hand',0,1.5,2,{fiber:4}],
  ['dryFruit','Trockenobst','🍏','Versorgung','hand',0,2,2,{apple:2, fiber:1}],
  ['trailMix','Wegzehrung','🥣','Versorgung','hand',0,2,1,{apple:2,dryFruit:1}],
@@ -7356,13 +7364,14 @@ const craftEffects={
  masterBandage:{hp:45},fieldRig:{mine:240,walk:180},restKit:{hp:60,h:50,d:35}
 };
 const craftRawNames={stick:'Stock',apple:'Apfel',fish:'Fisch',b4:'Kupferbarren',b5:'Eisenbarren',b6:'Goldbarren'};
-let craftState={bag:{},xp:0,bench:false,jobs:[],mine:0,walk:0};
+let craftState={bag:{},xp:0,bench:false,benches:[],jobs:[],mine:0,walk:0};
 let craftFilter='all',craftQuery='',craftCategory='all',craftAmount=1;
 function craftLevel(){let l=0;while(l+1<craftLevels.length&&craftState.xp>=craftLevels[l+1])l++;return l}
 function restoreCraft(data){
  const c=data?.crafting||{},num=v=>Number.isFinite(v)?Math.max(0,Math.floor(v)):0;
- craftState={bag:{},xp:num(c.xp),bench:c.bench===true,jobs:[],mine:num(c.mine),walk:num(c.walk)};
+ craftState={bag:{},xp:num(c.xp),bench:c.bench===true,benches:(Array.isArray(c.benches)?c.benches:[]).filter(b=>b&&Number.isFinite(b.x)&&Number.isFinite(b.y)&&Number.isFinite(b.z)).slice(0,32),jobs:[],mine:num(c.mine),walk:num(c.walk)};
  for(const r of craftRecipes)if(num(c.bag?.[r.id]))craftState.bag[r.id]=num(c.bag[r.id]);
+ if(c.bench===true&&!Array.isArray(c.benches))craftState.bag.benchKit=Math.max(1,craftState.bag.benchKit||0);
  for(const j of(Array.isArray(c.jobs)?c.jobs:[]).slice(0,12)){
   if(craftById[j.id]&&num(j.left)>0)craftState.jobs.push({id:j.id,left:Math.min(50,num(j.left)),progress:Math.max(0,Math.min(Number(j.progress)||0,craftById[j.id].seconds))});
  }
@@ -7375,13 +7384,13 @@ function craftAdd(k,n){
  else if(Object.hasOwn(craftRawNames,k))citemAdd(k,n);
 }
 function craftName(k){return craftById[k]?.name||craftRawNames[k]||k}
-function craftStationReady(st){return st==='hand'||(st==='bench'&&craftState.bench)||(st==='furnace'&&near())}
+function craftStationReady(st){return st==='hand'||(st==='bench'&&!!nearCraftBench())||(st==='furnace'&&near())}
 function craftMax(r){
  return Math.min(50,...Object.entries(r.cost).map(([k,n])=>Math.floor(craftCount(k)/n)));
 }
 function craftReason(r){
  if(craftLevel()<r.level)return 'Handwerksstufe '+(r.level+1)+' erforderlich';
- if(!craftStationReady(r.station))return r.station==='bench'?'Werkzeugtasche herstellen und benutzen':'Zum Schmelzofen am Startgarten gehen';
+ if(!craftStationReady(r.station))return r.station==='bench'?'Werkbank platzieren und in der Nähe öffnen':'Zum Schmelzofen am Startgarten gehen';
  if(craftMax(r)<1)return 'Material fehlt';
  if(craftState.jobs.length>=12)return 'Warteschlange voll';
  return '';
@@ -7400,6 +7409,7 @@ function craftCancel(i){
 }
 function updateCraftJobs(dt){
  if(!playing||hp.dead)return;
+ syncCraftBenches();
  if(!panelMode){craftState.mine=Math.max(0,craftState.mine-dt);craftState.walk=Math.max(0,craftState.walk-dt)}
  const j=craftState.jobs[0];if(!j)return;
  const r=craftById[j.id];if(!r||!craftStationReady(r.station))return;
@@ -7410,15 +7420,15 @@ function updateCraftJobs(dt){
  }
  if(changed){
   if(j.left<=0){craftState.jobs.shift();say(r.name+' hergestellt',2)}
-  if(panelMode==='crafting')renderCraftPanel(document.activeElement===$('craftSearch'));
-  if(j.left<=0)saveWorld();
+  if(panelMode==='crafting')renderCraftPanel();
+  saveWorld();
  }else if(panelMode==='crafting'){
   const bar=$('craftProgress');if(bar)bar.style.width=Math.min(100,j.progress/r.seconds*100)+'%';
  }
 }
 function useCraftItem(id){
  if(!craftState.bag[id]||hp.dead||!playing)return;
- if(id==='benchKit'){craftState.bench=true;craftAdd(id,-1);say('Tragbare Werkbank freigeschaltet',4)}
+ if(id==='benchKit'){placeCraftBench();return}
  else{
   const e=craftEffects[id];if(!e)return;
   if(e.hp)hp.v=Math.min(hp.max,hp.v+e.hp);
@@ -7437,52 +7447,153 @@ function craftSetFilter(kind,v){
  if(kind==='amount')craftAmount=Math.max(1,Math.min(50,Math.floor(Number(v)||1)));
  renderCraftPanel(kind==='query');
 }
+const gridShapes={
+ boards:{rows:['s','s'],keys:{s:'stick'}},
+ benchKit:{rows:['bc','bp'],keys:{b:'boards',c:'cord',p:'woodpin'}},
+ woodFrame:{rows:['pbp','b b','ppb'],keys:{p:'woodpin',b:'boards'}}
+};
+function shapeSignature(rows){
+ const cells=[];for(let y=0;y<rows.length;y++)for(let x=0;x<rows[y].length;x++)if(rows[y][x])cells.push([x,y,rows[y][x]]);
+ if(!cells.length)return '';
+ const x0=Math.min(...cells.map(c=>c[0])),y0=Math.min(...cells.map(c=>c[1]));
+ return cells.map(([x,y,k])=>[x-x0,y-y0,k].join(':')).sort().join('|');
+}
+function shapeMatches(id){
+ const sh=gridShapes[id];if(!sh)return true;
+ const actual=Array.from({length:gridSize},(_,y)=>gridCells.slice(y*gridSize,(y+1)*gridSize));
+ const expected=sh.rows.map(row=>Array.from(row,c=>sh.keys[c]||''));
+ const mirror=expected.map(row=>[...row].reverse());
+ return [shapeSignature(expected),shapeSignature(mirror)].includes(shapeSignature(actual));
+}
+
+// Das Raster reserviert keine Zutaten. Verbrauch erfolgt erst beim Start des Auftrags.
+let gridSize=2,gridCells=Array(4).fill(''),gridSelected='',gridBookQuery='',gridBookSelected='',gridBenchMeshes=[],gridBenchRef=null;
+function nearCraftBench(){
+ let best=null,dist=3.1;
+ for(const b of craftState.benches||[]){const d=Math.hypot(P.x-b.x,P.z-b.z);
+  if(d<dist&&Math.abs(P.y-b.y)<2){best=b;dist=d}}
+ return best;
+}
+function syncCraftBenches(){
+ if(gridBenchRef===craftState.benches)return;
+ for(const m of gridBenchMeshes)scene.remove(m);
+ gridBenchMeshes=[];gridBenchRef=craftState.benches;
+ const wood=new THREE.MeshLambertMaterial({color:0x986039}),edge=new THREE.MeshLambertMaterial({color:0x5e371f}),tile=new THREE.MeshLambertMaterial({color:0xd19a5c});
+ function box(g,x,y,z,a,b,c,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),mat);m.position.set(x,y,z);g.add(m)}
+ for(const b of craftState.benches||[]){
+  const g=new THREE.Group();g.position.set(b.x,b.y,b.z);
+  box(g,0,.83,0,1.08,.18,1.08,edge);
+  for(const x of [-.4,.4])for(const z of [-.4,.4])box(g,x,.4,z,.15,.8,.15,wood);
+  for(let z=0;z<3;z++)for(let x=0;x<3;x++)box(g,(x-1)*.33,.935,(z-1)*.33,.30,.035,.30,(x+z)%2?wood:tile);
+  scene.add(g);gridBenchMeshes.push(g);
+ }
+}
+function placeCraftBench(){
+ if(!playing||hp.dead||craftCount('benchKit')<1)return;
+ if((craftState.benches||[]).length>=32){say('Maximal 32 Werkbänke pro Welt',3);return}
+ const x=P.x-Math.sin(yaw)*2,z=P.z-Math.cos(yaw)*2,y=groundAt(x,z);
+ if(x<2||z<2||x>N-2||z>N-2||Math.abs(y-P.y)>1.3||hit(x,y+.05,z)||
+   (craftState.benches||[]).some(b=>Math.hypot(b.x-x,b.z-z)<1.6)){
+  say('Hier ist kein Platz für eine Werkbank',3);return;
+ }
+ craftAdd('benchKit',-1);craftState.benches=[...(craftState.benches||[]),{x,y,z}];
+ syncCraftBenches();closePanel();saveWorld();say('Werkbank platziert · E zum Öffnen',4);
+}
+function removeCraftBench(){
+ const b=nearCraftBench();if(!b)return;
+ craftState.benches=craftState.benches.filter(v=>v!==b);craftAdd('benchKit',1);
+ syncCraftBenches();gridSetSize(2);renderCraftPanel();saveWorld();say('Werkbank eingepackt',3);
+}
+function gridSetSize(n){
+ gridSize=n===3&&nearCraftBench()?3:2;gridCells=Array(gridSize*gridSize).fill('');gridSelected='';
+}
+function gridKeys(){
+ return [...Object.keys(craftRawNames),...craftRecipes.map(r=>r.id)].filter(k=>craftCount(k)>0&&k!=='benchKit');
+}
+function gridUsed(k){return gridCells.filter(v=>v===k).length}
+function gridPut(i){
+ if(gridCells[i]){gridCells[i]='';renderCraftPanel();return}
+ if(gridSelected&&gridCountAvailable(gridSelected)>0){gridCells[i]=gridSelected;renderCraftPanel()}
+}
+function gridCountAvailable(k){return craftCount(k)-gridUsed(k)}
+function gridRecipe(){
+ const counts={};for(const k of gridCells)if(k)counts[k]=(counts[k]||0)+1;
+ return craftRecipes.find(r=>{
+  if(r.station==='furnace'||(r.station==='bench'&&gridSize!==3)||craftLevel()<r.level)return false;
+  const entries=Object.entries(r.cost);
+  return entries.length===Object.keys(counts).length&&entries.every(([k,n])=>counts[k]===n)&&shapeMatches(r.id)
+ });
+}
+function gridFill(id){
+ gridBookSelected=id;
+ const r=craftById[id];if(!r||r.station==='furnace')return;
+ if(craftLevel()<r.level||(r.station==='bench'&&!nearCraftBench())||!entriesAvailable(r.cost)){renderCraftPanel();return}
+ gridSize=r.station==='bench'?3:2;gridCells=Array(gridSize*gridSize).fill('');
+ const shape=gridShapes[id];
+ const keys=shape?[]:Object.entries(r.cost).flatMap(([k,n])=>Array(n).fill(k));
+ if(shape){const n=Math.max(shape.rows.length,...shape.rows.map(v=>v.length));if(n>2){gridSize=3;gridCells=Array(9).fill('')}
+ shape.rows.forEach((row,y)=>Array.from(row).forEach((ch,x)=>{gridCells[y*gridSize+x]=shape.keys[ch]||''}));
+ if(gridSize===3&&!nearCraftBench()){gridSetSize(2);say('Werkbank erforderlich',3);return}
+ renderCraftPanel();return;}
+ if(keys.length>gridCells.length){gridSize=3;gridCells=Array(9).fill('')}
+ if(gridSize===3&&!nearCraftBench()){gridSize=2;gridCells=Array(4).fill('');say('Für dieses Rezept brauchst du eine Werkbank',3);return}
+ if(keys.length>gridCells.length){say('Rezept passt nicht ins Raster',3);return}
+ if(!entriesAvailable(r.cost)){renderCraftPanel();return}
+ keys.forEach((k,i)=>gridCells[i]=k);renderCraftPanel();
+}
+function entriesAvailable(cost){return Object.entries(cost).every(([k,n])=>craftCount(k)>=n)}
+function gridCraft(){
+ const r=gridRecipe();if(!r||!entriesAvailable(r.cost))return;
+ craftQueue(r.id,1);gridCells.fill('');renderCraftPanel();
+}
+function gridOpenBench(){if(nearCraftBench()){gridSetSize(3);showPanel('crafting')}}
+function gridOpenHand(){gridSetSize(2);showPanel('crafting')}
 function craftPanelHtml(){
- const level=craftLevel(),next=craftLevels[level+1],query=craftQuery.toLocaleLowerCase('de');
- const list=craftRecipes.filter(r=>(craftFilter==='all'||r.station===craftFilter)&&(craftCategory==='all'||r.category===craftCategory)&&
-  (r.name+' '+r.category+' '+Object.keys(r.cost).map(craftName).join(' ')).toLocaleLowerCase('de').includes(query));
- const options=(values,current)=>values.map(([v,n])=>'<option value="'+v+'" '+(v===current?'selected':'')+'>'+n+'</option>').join('');
- const jobs=craftState.jobs.map((j,i)=>{
-  const r=craftById[j.id],paused=i===0&&!craftStationReady(r.station);
-  return '<div class="craftJob"><b>'+r.icon+' '+r.name+'</b> · '+j.left+' Durchgänge '+(paused?'· Station fehlt':'')+
-   (i===0?'<div class="craftTrack"><i id="craftProgress" style="width:'+Math.min(100,j.progress/r.seconds*100)+'%"></i></div>':'')+
-   '<button onclick="craftCancel('+i+')">Abbrechen & Material zurück</button></div>';
- }).join('')||'<small>Keine Aufträge.</small>';
- const bag=craftRecipes.filter(r=>craftState.bag[r.id]>0).map(r=>'<div class="craftBagRow"><span>'+r.icon+' '+r.name+' × '+craftState.bag[r.id]+'</span>'+
-  (r.id==='benchKit'||craftEffects[r.id]?'<button onclick="useCraftItem(\''+r.id+'\')">'+(r.id==='benchKit'?'Werkbank freischalten':'Benutzen')+'</button>':'')+'</div>').join('')||'<small>Dein Materiallager ist leer.</small>';
- const cards=list.map(r=>{
-  const reason=craftReason(r),max=craftMax(r),n=Math.min(craftAmount,max);
-  const costs=Object.entries(r.cost).map(([k,v])=>{
-   const required=v*Math.max(1,n),owned=craftCount(k);
-   return '<span style="color:'+(owned>=required?'#b9d9ba':'#ff9990')+'">'+craftName(k)+' '+owned+'/'+required+'</span>';
-  }).join(' · ');
-  const effect=craftEffects[r.id],effectText=effect?Object.entries(effect).map(([k,v])=>k==='mine'?'35 % schneller abbauen · '+v+' s':k==='walk'?'15 % schneller laufen · '+v+' s':({h:'Hunger',d:'Durst',hp:'Gesundheit'}[k])+' +'+v).join(' · '):'';
-  return '<article class="craftCard"><h3>'+r.icon+' '+r.name+' <small>×'+r.yieldCount+'</small></h3>'+
-   '<small>'+r.category+' · '+craftStations[r.station]+' · Stufe '+(r.level+1)+' · '+r.seconds+' s je Durchgang</small>'+
-   '<p>'+costs+'</p>'+(effectText?'<p>'+effectText+'</p>':'')+
-   '<button '+(reason?'disabled':'')+' onclick="craftQueue(\''+r.id+'\','+n+')">'+(reason||'Herstellen · '+n+'×')+'</button> '+
-   '<button '+(reason?'disabled':'')+' onclick="craftQueue(\''+r.id+'\','+max+')">Maximum ('+max+'×)</button></article>';
- }).join('')||'<p>Keine passenden Rezepte.</p>';
- return '<div class="craftRoot"><header><div><h2>Handwerksbuch</h2><small>Stufe '+(level+1)+' · '+craftState.xp+' Erfahrung'+(next!==undefined?' / '+next:' · Maximum')+'</small>'+
-  '<div class="craftTrack"><i style="width:'+(next===undefined?100:Math.min(100,craftState.xp/next*100))+'%"></i></div></div><button onclick="closePanel()">Schließen</button></header>'+
-  '<p>Handwerk überall · Werkbank '+(craftState.bench?'freigeschaltet':'gesperrt')+' · Schmelzofen '+(near()?'in Reichweite':'außer Reichweite')+'</p>'+
-  (!craftState.bench?'<p><small>Stelle zuerst eine Werkzeugtasche her und benutze sie im Materiallager, um die tragbare Werkbank freizuschalten.</small></p>':'')+
-  '<div class="craftFilters"><input id="craftSearch" placeholder="Rezepte suchen" value="'+esc(craftQuery)+'" oninput="craftSetFilter(\'query\',this.value)">'+
-  '<select aria-label="Station" onchange="craftSetFilter(\'station\',this.value)">'+options([['all','Alle Stationen'],...Object.entries(craftStations)],craftFilter)+'</select>'+
-  '<select aria-label="Kategorie" onchange="craftSetFilter(\'category\',this.value)">'+options([['all','Alle Kategorien'],...['Material','Werkstatt','Versorgung','Ausrüstung'].map(v=>[v,v])],craftCategory)+'</select>'+
-  '<label>Menge <input type="number" min="1" max="50" value="'+craftAmount+'" onchange="craftSetFilter(\'amount\',this.value)"></label></div>'+
-  '<div class="craftLayout"><section class="craftCards">'+cards+'</section><aside><h3>Warteschlange</h3>'+jobs+
-  '<h3>Materiallager</h3>'+bag+'<p><small>Verbrauchsgegenstände werden hier benutzt. Werkzeuge und Materialien bleiben im Lager.</small></p>'+
-  '<small>Aktive Boni · Abbau '+Math.ceil(craftState.mine)+' s · Tempo '+Math.ceil(craftState.walk)+' s</small></aside></div></div>';
+ if(gridSize===3&&!nearCraftBench())gridSetSize(2);
+ const r=gridRecipe(),items=gridKeys(),nearB=nearCraftBench(),level=craftLevel();
+ const cell=k=>k?(craftById[k]?.icon||'📦'):'';
+ const slots=gridCells.map((k,i)=>'<button class="gridSlot" title="'+(k?craftName(k):'Leeres Feld')+'" onclick="gridPut('+i+')">'+cell(k)+(k?'<small>'+craftName(k)+'</small>':'')+'</button>').join('');
+ const bag=items.map(k=>'<button class="gridItem '+(gridSelected===k?'chosen':'')+'" onclick="gridSelected=\''+k+'\';renderCraftPanel()">'+cell(k)+' '+craftName(k)+' <b>'+gridCountAvailable(k)+'</b></button>').join('')||'<small>Keine Materialien vorhanden.</small>';
+ const recipes=craftRecipes.filter(v=>v.station!=='furnace'&&(v.name+' '+v.category).toLowerCase().includes(gridBookQuery.toLowerCase())).map(v=>{
+  const ok=entriesAvailable(v.cost)&&level>=v.level&&(v.station!=='bench'||!!nearB);
+  return '<button class="gridRecipe '+(ok?'ready':'')+'" onclick="gridFill(\''+v.id+'\')">'+v.icon+' '+v.name+' <small>Stufe '+(v.level+1)+'</small></button>';
+ }).join('');
+ const selected=craftById[gridBookSelected];
+ const preview=selected?'<div class="craftJob"><b>'+selected.icon+' '+selected.name+' × '+selected.yieldCount+'</b><p>'+selected.category+' · '+selected.seconds+' s · Stufe '+(selected.level+1)+' · '+(selected.station==='bench'?'Werkbank':'Handwerk')+'</p>'+
+  Object.entries(selected.cost).map(([k,n])=>'<div style="color:'+(craftCount(k)>=n?'#a7e8ad':'#ffb0a5')+'">'+craftName(k)+' '+craftCount(k)+' / '+n+'</div>').join('')+
+  '<p><small>'+(gridShapes[selected.id]?'Formrezept · Muster '+gridShapes[selected.id].rows.map(v=>v.replaceAll(' ','·')).join(' / '):'Formfrei · Zutaten können beliebig liegen')+'</small></p>'+
+  '<button onclick="gridFill(\''+selected.id+'\')" '+(entriesAvailable(selected.cost)&&level>=selected.level&&(selected.station!=='bench'||nearB)?'':'disabled')+'>Raster füllen</button></div>':'';
+ const furnace=craftRecipes.filter(v=>v.station==='furnace').map(v=>{
+  const ok=!craftReason(v)&&near();
+  return '<div class="craftJob">'+v.icon+' '+v.name+'<p>'+Object.entries(v.cost).map(([k,n])=>craftName(k)+' '+craftCount(k)+'/'+n).join(' · ')+'</p><button '+(ok?'':'disabled')+' onclick="craftQueue(\''+v.id+'\',1)">'+(ok?'Schmelzen':'Stufe, Material oder Ofen fehlt')+'</button></div>';
+ }).join('');
+ const jobs=craftState.jobs.map((j,i)=>'<div class="craftJob">'+craftById[j.id].name+' × '+j.left+
+  '<button onclick="craftCancel('+i+')">Abbrechen</button></div>').join('')||'<small>Keine Aufträge</small>';
+ const supplies=craftRecipes.filter(v=>craftState.bag[v.id]>0&&(craftEffects[v.id]||v.id==='benchKit')).map(v=>
+  '<div class="craftBagRow">'+v.icon+' '+v.name+' × '+craftState.bag[v.id]+' <button onclick="'+(v.id==='benchKit'?'placeCraftBench()':"useCraftItem(\'"+v.id+"\')")+'">'+(v.id==='benchKit'?'Platzieren':'Benutzen')+'</button></div>').join('');
+ return '<div class="craftRoot"><header><div><h2>Handwerk</h2><small>Stufe '+(level+1)+' · '+craftState.xp+' Erfahrung</small></div><button onclick="closePanel()">Schließen</button></header>'+
+  '<p><button onclick="gridSetSize(2);renderCraftPanel()">Inventar 2 × 2</button> <button '+(nearB?'':'disabled')+' onclick="gridSetSize(3);renderCraftPanel()">Werkbank 3 × 3</button> '+
+  (nearB?'<button onclick="removeCraftBench()">Werkbank einpacken</button>':'<small>Für 3 × 3 eine Werkbank platzieren und mit E öffnen.</small>')+'</p>'+
+  '<div class="gridColumns"><section><h3>Herstellungsfeld</h3><p><small>Material auswählen und leere Felder anklicken. Ein belegtes Feld anklicken, um es zu entfernen.</small></p><div class="craftGrid" style="--size:'+gridSize+'">'+slots+'</div>'+
+  '<p>→ '+(r?r.icon+' '+r.name+' × '+r.yieldCount:'Kein passendes Rezept')+'</p><button '+(r?'':'disabled')+' onclick="gridCraft()">Herstellen</button> <button onclick="gridSetSize(gridSize);renderCraftPanel()">Leeren</button>'+
+  '<h3>Material auswählen</h3><div class="gridBag">'+bag+'</div></section>'+
+  '<section><h3>Rezeptbuch</h3><p><small>Rezept anklicken, um das Feld zu füllen. Zutaten werden erst beim Herstellen verbraucht.</small></p>'+
+  '<input id="gridSearch" placeholder="Rezept suchen" value="'+esc(gridBookQuery)+'" oninput="gridBookQuery=this.value;renderCraftPanel(true)">'+
+  preview+'<div class="gridRecipes">'+recipes+'</div></section>'+
+  '<section><h3>Aufträge</h3>'+jobs+'<h3>Benutzbare Gegenstände</h3>'+supplies+
+  '<details><summary>Schmelzofen-Rezepte</summary>'+furnace+'</details></section></div></div>';
 }
 function renderCraftPanel(focus=false){
  if(panelMode!=='crafting')return;
- const b=$('panelBody'),old=b.querySelector('.craftCards'),scroll=old?.scrollTop||0;
- const pos=focus?$('craftSearch')?.selectionStart:null;
+ const b=$('panelBody'),pos=focus?$('gridSearch')?.selectionStart:null;
  b.className='craftPanel';b.innerHTML=craftPanelHtml();
- const cards=b.querySelector('.craftCards');if(cards)cards.scrollTop=scroll;
- if(focus){const el=$('craftSearch');el.focus();if(pos!==null)el.setSelectionRange(pos,pos)}
+ if(focus){const el=$('gridSearch');el.focus();if(pos!==null)el.setSelectionRange(pos,pos)}
 }
+window.addEventListener('keydown',e=>{
+ if(!playing||hp.dead||panelMode||e.repeat||e.target?.matches?.('input,textarea,select'))return;
+ if(e.code===binds.interact&&nearCraftBench()){e.preventDefault();e.stopImmediatePropagation();gridOpenBench()}
+},true);
+
 function openCraft(){if(playing&&!hp.dead&&!panelMode)showPanel('crafting')}
 window.addEventListener('keydown',e=>{
  if(panelMode==='crafting'&&e.target?.matches?.('input,textarea,select')){
